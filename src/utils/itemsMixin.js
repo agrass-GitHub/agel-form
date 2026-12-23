@@ -3,6 +3,8 @@ import {
   getExcludeAttrs,
   getCustomProps,
   getArrItems,
+  getDepsState,
+  getProp,
   kebabcase,
   findRef,
   guid,
@@ -17,8 +19,11 @@ import {
   componentDefaultValue,
   defaultComponentName,
   agComponentNames,
-  layoutComponentNames
+  layoutComponentNames,
+  ownDefaultValueNames
 } from "./const"
+
+import { getPropByPath } from "element-ui/src/utils/util"
 
 export default {
   inject: {
@@ -62,8 +67,34 @@ export default {
         return row
       })
     },
+    // 每一行中设置了 deps 的字段快照，包含未渲染的字段
+    depStates() {
+      const items = getArrItems(this.items).filter(item => [].concat(item.deps || []).length > 0)
+      if (items.length === 0) return null
+      const states = new Map()
+      this.dynamicData.forEach((row, rowIndex) => {
+        states.set(row, items.map(item => {
+          const prop = this.getFormItemProp(item, rowIndex)
+          const { key, missing } = getDepsState(item.deps, row)
+          return { item, prop, key, missing, value: getPropByPath(this.elForm.model, prop).v }
+        }))
+      })
+      return states
+    },
   },
   watch: {
+    depStates(newv, oldv) {
+      if (!newv || !oldv) return
+      newv.forEach((states, row) => {
+        const oldStates = oldv.get(row) || []
+        states.forEach(state => {
+          const old = oldStates.find(v => v.item.prop === state.item.prop)
+          // 数据对象被替换、依赖首次初始化、自身的值也同时被修改，视为数据回显，保留自身的值
+          if (!old || old.key === state.key || old.missing || old.value !== state.value) return
+          this.clearItemValue(state, row)
+        })
+      })
+    },
     "elForm.model"(newv, oldv) {
       if (newv !== oldv) {
         this.$nextTick(this.elForm.clearValidate)
@@ -72,8 +103,9 @@ export default {
   },
   methods: {
     getFormItemAttrs(scope) {
-      const { item, rowIndex } = scope
+      const { item, row, rowIndex } = scope
       const formItem = getIncludeAttrs(formItemPropKeys, item)
+      formItem.required = this.getRequired(item, row)
       const prop = this.getFormItemProp(item, rowIndex)
       const rules = [].concat(formItem.rules || [], (this.elForm.rules || {})[prop] || [])
       const label = typeof item.label == "string" ? item.label : ""
@@ -88,8 +120,10 @@ export default {
         ]
       }
       formItem.prop = prop
-      formItem.defaultValue = this.getDefaultValue(item)
+      formItem.defaultValue = () => this.getDefaultValue(item, row)
       formItem.vmodel = item.vmodel
+      formItem.deps = item.deps
+      formItem.row = row
       return formItem
     },
     getComponentAttrs(scope) {
@@ -117,6 +151,9 @@ export default {
       const config = this.getComponentConfig(item)
       const attrs = getExcludeAttrs(invalidKeys, item)
       const $attrs = item.$component || {}
+      if (ownDefaultValueNames.includes(this.getName(item))) {
+        Object.assign(attrs, getIncludeAttrs(["default-value"], item))
+      }
       component.name = this.getName(item, false)
       component.isTag = typeof component.name === 'string'
       component.attrs = Object.assign({}, config, attrs, $attrs)
@@ -137,7 +174,10 @@ export default {
     },
     getVshow(scope) {
       const { item, row } = scope
-      return typeof item.show == "function" ? item.show(row || {}) : item.display
+      return typeof item.show == "function" ? item.show(row || {}) : item.show === undefined || item.show
+    },
+    getRequired(item, row) {
+      return typeof item.required == "function" ? !!item.required(row || {}) : item.required
     },
     getFormItemProp(item, rowIndex) {
       return [this.modelProp, this.isDynamic ? String(rowIndex) : '']
@@ -166,16 +206,35 @@ export default {
       }
       return value
     },
-    getRequiredAsteriskClass(item, rowIndex) {
+    // 没有传入 row 时（表头），只要有一行必填就显示星号
+    getRequiredAsteriskClass(item, rowIndex, row) {
       if (this.elForm.hideRequiredAsterisk) return ""
       const prop = this.getFormItemProp(item, rowIndex)
       const rules = [].concat(item.rules || [], (this.elForm.rules || {})[prop] || [])
-      return item.required || rules.some((v) => v.required) ? "agel-required-label" : ""
+      const required = row || typeof item.required != "function"
+        ? this.getRequired(item, row)
+        : this.dynamicData.some((v) => this.getRequired(item, v))
+      return required || rules.some((v) => v.required) ? "agel-required-label" : ""
     },
-    getDefaultValue(item) {
+    // 依赖变化时恢复为默认值，未设置默认值则为空
+    clearItemValue({ item, prop, value }, row) {
+      const { o, k } = getPropByPath(this.elForm.model, prop)
+      if (!o || !o.hasOwnProperty(k)) return
+      const defaultValue = this.getDefaultValue(item, row)
+      o[k] = Array.isArray(value) && !Array.isArray(defaultValue) ? [] : defaultValue
+    },
+    getDefaultValue(item, row) {
+      const name = this.getName(item)
+      const itemValue = getProp(item, "defaultValue")
+      if (itemValue !== undefined && !ownDefaultValueNames.includes(name)) {
+        if (typeof itemValue == "function") return itemValue(row)
+        // 避免多行数据共用同一个引用
+        if (Array.isArray(itemValue)) return [...itemValue]
+        if (itemValue && itemValue.constructor == Object) return { ...itemValue }
+        return itemValue
+      }
       const config = this.getComponentConfig(item)
       if (config.hasOwnProperty('defaultValue')) return config.defaultValue
-      const name = this.getName(item)
       let value = undefined
       componentDefaultValue.every(v => {
         if (v.keys.includes(name)) {

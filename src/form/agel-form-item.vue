@@ -4,7 +4,7 @@
       <render-component v-if="label" :render="label" />
     </slot>
     <slot>
-      <render-component v-if="component.name" :render="component.name" v-bind="component.attrs" v-on="component.on" :is-tag="component.isTag" :ref="prop||'component'" :value="field.v" @input="input">
+      <render-component v-if="component.name" :render="component.name" v-bind="component.attrs" v-on="listeners" :is-tag="component.isTag" :ref="prop||'component'" :value="field.v" @input="input">
         <template v-for="(slot,staticName) in slots.staticSlots" v-slot:[staticName]>
           <render-component :key="staticName" :render="slot" />
         </template>
@@ -19,6 +19,7 @@
 <script>
 import renderComponent from "./render-component";
 import { getPropByPath } from "element-ui/src/utils/util";
+import { getDepsState } from "../utils/utils";
 
 export default {
   name: "agel-form-item",
@@ -27,6 +28,11 @@ export default {
     renderComponent,
   },
   inject: ["elForm"],
+  provide() {
+    return {
+      agelFormItem: this,
+    };
+  },
   props: {
     prop: String,
     label: [String, Number, Object, Array, Function],
@@ -39,6 +45,10 @@ export default {
       required: true,
     },
     defaultValue: {},
+    // 依赖的字段名（相对于 row），或返回依赖值的函数
+    deps: [String, Array, Function],
+    // 当前行数据，非动态表单时为 form.data
+    row: Object,
   },
   computed: {
     field() {
@@ -62,6 +72,18 @@ export default {
       }
       return { scopedSlots, staticSlots };
     },
+    listeners() {
+      const on = this.component.on || {};
+      if (this.vmodel !== ".number") return on;
+      return { ...on, blur: [this.formatNumber].concat(on.blur || []) };
+    },
+    depKey() {
+      return this.deps ? getDepsState(this.deps, this.row).key : null;
+    },
+    isRequired() {
+      const { required, rules } = this.$attrs;
+      return !!required || [].concat(rules || []).some((v) => v.required);
+    },
   },
   watch: {
     "elForm.model": {
@@ -72,6 +94,25 @@ export default {
         }
       },
     },
+    row() {
+      this.setFieldDefaultValue();
+    },
+    // 值的清空由布局组件处理（字段可能未渲染），这里只负责刷新 options
+    depKey(newv, oldv) {
+      if (newv === null || oldv === null) return;
+      this.$nextTick(() => {
+        const vm = this.$refs[this.prop];
+        if (vm && typeof vm.getOptions === "function") vm.getOptions();
+        // 避免清空值后立即触发必填提示
+        if (this.$refs.elFormItem) this.$refs.elFormItem.clearValidate();
+      });
+    },
+    isRequired(required) {
+      if (required) return;
+      this.$nextTick(() => {
+        if (this.$refs.elFormItem) this.$refs.elFormItem.clearValidate();
+      });
+    },
   },
   methods: {
     input(value) {
@@ -81,10 +122,17 @@ export default {
         if (vmodel == ".trim") {
           value = value.trim();
         } else if (vmodel == ".number" && !isNaN(parseFloat(value))) {
-          value = parseFloat(value);
+          const number = parseFloat(value);
+          // 正在输入的数字，如 "1." "-0" "1.0"，保留原文，失焦时再转换
+          const inputing = /^-?\d*\.?\d*$/.test(value) && String(number) !== value;
+          if (!inputing) value = number;
         }
       }
       this.field.o[this.field.k] = value;
+    },
+    formatNumber() {
+      const { o, k, v } = this.field;
+      if (typeof v === "string" && !isNaN(parseFloat(v))) o[k] = parseFloat(v);
     },
     setFieldDefaultValue() {
       if (
@@ -92,7 +140,12 @@ export default {
         this.prop.indexOf("_aguid_") === -1 &&
         !this.field.o.hasOwnProperty(this.field.k)
       ) {
-        this.$set(this.field.o, this.field.k, this.defaultValue);
+        const value = this.defaultValue;
+        this.$set(
+          this.field.o,
+          this.field.k,
+          typeof value === "function" ? value() : value
+        );
       }
     },
   },

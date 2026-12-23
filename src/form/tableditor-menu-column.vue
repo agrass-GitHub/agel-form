@@ -86,7 +86,7 @@ export default {
       if (this.delConfirm) {
         this.$msgbox
           .confirm(
-            this.delConfirm == "string" ? this.delConfirm : "确定删除数据？",
+            typeof this.delConfirm == "string" ? this.delConfirm : "确定删除数据？",
             "提示",
             {
               confirmButtonText: "确定",
@@ -94,7 +94,7 @@ export default {
               type: "warning",
             }
           )
-          .then(done);
+          .then(done, () => {});
       } else {
         done();
       }

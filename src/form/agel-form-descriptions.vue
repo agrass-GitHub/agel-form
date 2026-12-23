@@ -6,7 +6,7 @@
       <slot name="extra" slot="extra" v-bind="{row,rowIndex}"></slot>
       <slot name="prepend" v-bind="{row,rowIndex}"></slot>
       <el-descriptions-item v-for="(item,colIndex) in agItems" v-if="getVif({item,colIndex,row,rowIndex})" v-bind="getLayoutItemAttrs(item)" label="" :key="item.prop">
-        <render-component v-if="item.label" :render="item.label" :class="getRequiredAsteriskClass(item,rowIndex)" slot="label" />
+        <render-component v-if="item.label" :render="item.label" :class="getRequiredAsteriskClass(item,rowIndex,row)" slot="label" />
         <agel-form-item v-show="getVshow({item,colIndex,row,rowIndex})" label="" label-width="0px" v-bind="getFormItemAttrs({item,colIndex,row,rowIndex})" :component="getComponentAttrs({item,colIndex,row,rowIndex})" />
       </el-descriptions-item>
       <slot name="append" v-bind="{row,rowIndex}"></slot>
@@ -28,7 +28,7 @@ export default {
   },
   props: {
     border: {
-      typoe: Boolean,
+      type: Boolean,
       default: true,
     },
   },

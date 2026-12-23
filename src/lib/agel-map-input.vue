@@ -39,9 +39,9 @@
             </template>
           </el-autocomplete>
         </div>
-        <div class="agel-map-box" v-loading="!map.AMap" style="width:100%;height:400px;position:relative">
-          <div :id="'map-' + map.id" style="width:100%;height:100%"></div>
-          <div :id="'panel-' + map.id" class="agel-map-panel"></div>
+        <div class="agel-map-box" v-loading="!mapLoaded" style="width:100%;height:400px;position:relative">
+          <div :id="'map-' + mapId" style="width:100%;height:100%"></div>
+          <div :id="'panel-' + mapId" class="agel-map-panel"></div>
         </div>
       </div>
       <span slot="footer" class="dialog-footer">
@@ -117,14 +117,19 @@ export default {
       search: "",
       address: "",
       lnglat: null,
-      map: {
-        id: guid(),
-        AMap: null,
-        map: null,
-        Marker: null,
-        PlaceSearch: null,
-        Autocomplete: null,
-      },
+      mapId: guid(),
+      mapLoaded: false,
+    };
+  },
+  created() {
+    // 地图实例不放入 data，避免被 Vue 深度监听影响性能
+    this.map = {
+      AMap: null,
+      map: null,
+      Marker: null,
+      Geocoder: null,
+      PlaceSearch: null,
+      Autocomplete: null,
     };
   },
   computed: {
@@ -152,6 +157,7 @@ export default {
         this.AMap((AMap) => {
           if (AMap && AMap.Map) {
             this.map.AMap = AMap;
+            this.mapLoaded = true;
             this.loadMap();
           } else {
             console.error("Error:AMap is not valid", AMap);
@@ -165,14 +171,14 @@ export default {
         this.valueSelected();
         return;
       }
-      this.map.map = new AMap.Map("map-" + this.map.id, { zoom: 12 });
+      this.map.map = new AMap.Map("map-" + this.mapId, { zoom: 12 });
       this.map.Geocoder = new AMap.Geocoder();
       this.map.Autocomplete = new (AMap.Autocomplete || AMap.AutoComplete)();
       this.map.PlaceSearch = new AMap.PlaceSearch({
         map: this.map.map,
         pageSize: 5,
         pageIndex: 1,
-        panel: "panel-" + this.map.id,
+        panel: "panel-" + this.mapId,
         autoFitView: true,
       });
       this.map.PlaceSearch.on("selectChanged", this.placeSearchSelected);
@@ -187,9 +193,9 @@ export default {
       this.map.PlaceSearch && this.map.PlaceSearch.clear();
       this.drawMarker(null);
       if (this.destroyDialogOnClose) {
-        this.map.map.destroy();
+        this.map.map && this.map.map.destroy();
         this.map.map = null;
-        this.map.id = guid();
+        this.mapId = guid();
         this.dialog = false;
       }
     },

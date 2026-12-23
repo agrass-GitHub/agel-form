@@ -115,12 +115,51 @@ agel-form 实质上是一个包装组件，在内部包装了 `el-form` 和 `lay
 
 ## 表单联动
 
-设置 `display`，`show`，`disabled` 为函数来控制表单是否渲染，是否显示隐藏，是否禁用。
+设置 `display`，`show`，`disabled`，`required` 为函数来控制表单是否渲染，是否显示隐藏，是否禁用，是否必填。
 
 <ClientOnly><display-form/></ClientOnly>
 
 ::: details 点击查看代码
 <<< @/docs/.vuepress/components/display-form.vue
+:::
+
+### 字段依赖 deps
+
+当一个字段的选项取决于其他字段时，可通过 `item.deps` 声明所依赖的字段名，支持 `String`，`Array`，`Function`，无需在 `on.change` 中手动刷新。
+
+依赖的字段发生变化时，会清空自身的值（设置了 `defaultValue` 则恢复为默认值，字段被隐藏时同样生效），并重新执行 `options` 函数。`options` 函数的参数为 `row`，普通表单为 `form.data`，动态表单为当前行数据。
+
+```js
+const items = {
+  deptId: { label: "企业名称", component: "el-select", options: [] },
+  vehid: {
+    label: "车辆牌照",
+    component: "el-select",
+    deps: ["deptId"],
+    options: (row) => getVehicles({ deptId: row.deptId }),
+  },
+}
+```
+
+- 替换整个 `form.data`，或依赖字段与自身的值同时被修改时，视为数据回显，只刷新 `options`，不清空自身的值
+- 自定义组件只要提供 `getOptions` 方法，依赖变化时同样会被调用
+- 动态表单中，字段名对应同一行的字段，依赖表单外部的数据时可使用函数，返回所依赖的值
+
+```js
+const items = {
+  // 表格中的每一行，依赖表格外的企业
+  vehid: {
+    component: "el-select",
+    deps: () => this.form.data.deptId,
+    options: () => getVehicles({ deptId: this.form.data.deptId }),
+  },
+}
+```
+
+<ClientOnly><deps-form/></ClientOnly>
+
+::: details 点击查看代码
+<<< @/docs/.vuepress/components/deps-form.vue
 :::
 
 ## 表单方法
@@ -129,6 +168,14 @@ agel-form 实质上是一个包装组件，在内部包装了 `el-form` 和 `lay
 和传统的通过 `$refs.form.xxx()` 来调用组件方法有所不同，在 `agelForm` 中方法会自动注入到 `form` 对象中，可以直接通过 `form.xxx()` 来调用。
 
 表单事件通过 `form.on` 定义，组件事件通过 `item.on` 进行定义，表单验证通过 `form.rules` 和 `item.rules` 定义，`rules` 为空的情况下设置 `required:true` 将回填一个必填 `rules`。
+
+`form.validate()` 会返回 `Promise`，验证通过时为 `form.data`，不通过时为 `false`（不会 reject，无需 `try catch`），也可以继续使用回调函数。
+
+```js
+const data = await this.form.validate();
+if (!data) return;
+await save(data);
+```
 
 <ClientOnly><method-form/></ClientOnly>
 
@@ -207,12 +254,14 @@ slots:"查询"  ===  slots:h("span",{},"查询")  ===  slots:{ default:h("span",
 | prop        | String          | -           | data 关联字段名    | 
 | display     | Boolean/Funciton| true        | 是否渲染                 | 
 | show        | Boolean/Funciton| true        | 是否显示                 | 
-| required    | Boolean         | false       | 是否生成必填验证   |
+| required    | Boolean/Funciton| false       | 是否生成必填验证   |
+| defaultValue| Any/Funciton    | -           | 字段默认值，`form.data` 中不存在该字段时生效，函数参数为 row。日期时间选择器除外，会作为组件自身的 `default-value` 属性 |
 | viewModel   | Boolean         | -       | 是否开启视图查看模式   |
 | viewFormat  | Function        | -           | 视图模式格式化函数   |
 | slot        | Boolean/Funciton/Vnode/String  | false       | Item 自定义插槽  |
 | component   | String/Component/Async Component | el-input    | 组件名称/实例/异步组件                |
 | disabled    | Boolean/Funciton| false       | 组件是否禁用              |
+| deps        | String/Array/Funciton | -     | 依赖的字段名，或返回依赖值的函数，变化时清空自身的值并刷新 options |
 | vmodel      | Boolean/String  | true        | false 或 .number .trim              |  
 | slots       | Object/String/Funciton/Vnode  | { }         | 组件插槽 | 
 | on          | Object          | { }         | 组件事件  |
@@ -228,7 +277,7 @@ slots:"查询"  ===  slots:h("span",{},"查询")  ===  slots:{ default:h("span",
 | -----------   | ------------  |  ------------------------------------  | 
 | clearValidate | -             |  清空验证                        |
 | resetFields   | -             |  表单重置            | 
-| validate      | callback,errcallback        |  表单验证                    |
+| validate      | callback,errcallback        |  表单验证，返回 Promise，值为 form.data 或 false |
 | getItem       | prop:string   | 获取指定 item 对象  | 
 | getRef        | prop:string   |  获取指定组件的 vue 实例  |
 

@@ -21,6 +21,8 @@
 </template>
 
 <script>
+import { getProp } from "../utils/utils";
+
 export default {
   name: "agel-form-dialog",
   inheritAttrs: false,
@@ -43,7 +45,9 @@ export default {
     },
   },
   data() {
-    return {};
+    return {
+      validating: false,
+    };
   },
   computed: {
     customClassName() {
@@ -58,6 +62,8 @@ export default {
   },
   methods: {
     confirm() {
+      // 异步验证未完成时，避免重复提交
+      if (this.validating) return;
       this.validate(
         () => this.$emit("validated"),
         () => this.$emit("validatedErr")
@@ -68,21 +74,32 @@ export default {
       const formRefs = this.findElForm();
       if (formRefs.length > 0) {
         let count = 0;
-        formRefs.forEach((form) => form.validate((is) => is && count++));
-        if (count == formRefs.length) {
-          call && call();
-        } else {
-          err && err();
-        }
+        let valid = true;
+        this.validating = true;
+        formRefs.forEach((form) =>
+          form.validate((is) => {
+            if (!is) valid = false;
+            // 等待所有表单验证完成，包含异步验证
+            if (++count < formRefs.length) return;
+            this.validating = false;
+            if (valid) {
+              call && call();
+            } else {
+              err && err();
+            }
+          })
+        );
       }
     },
     close() {
+      this.validating = false;
       const formRefs = this.findElForm();
       formRefs.forEach((form) => form.resetFields());
     },
     beforeClose(done) {
-      if (this.$attrs.beforeClose) {
-        this.$attrs.beforeClose(done);
+      const beforeClose = getProp(this.$attrs, "beforeClose");
+      if (beforeClose) {
+        beforeClose(done);
       } else {
         if (!this.loading) done();
       }

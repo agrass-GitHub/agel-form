@@ -95,15 +95,22 @@ export default {
         if (this.value.trim() == "") {
           list = [];
         } else {
-          list = [{ url: this.value, name: "" }];
+          // 手动上传时，value 为本地预览地址，需保留原文件信息，否则无法上传
+          const file = (this._selectedFiles || []).find(
+            (v) => v.url === this.value
+          );
+          list = [file || { url: this.value, name: "" }];
         }
       }
-      return list.map((file) => {
-        let url = file.url;
+      const fileList = list.map((file) => {
+        // 手动上传时，未上传的文件没有 url
+        let url = file.url || "";
         let suffixName = url.substring(url.lastIndexOf('/') + 1)
         let name = file.name || suffixName;
         return { ...file, url, name };
       });
+      // value 更新会重置 el-upload 的文件列表，需保留正在上传的文件，否则会丢失
+      return fileList.concat(this._uploadingFiles || []);
     },
   },
   created() {
@@ -122,6 +129,26 @@ export default {
         this.$message[type](message);
       }
     },
+    // 记录正在上传的文件，非响应式，仅在 value 更新时合并到文件列表
+    syncUploadingFiles(fileList) {
+      this._uploadingFiles = this.autoUpload
+        ? fileList.filter((file) => this.isUploading(file))
+        : [];
+    },
+    // 手动上传时，将已上传的文件替换为 onSuccess 返回的数据
+    getUploadedList(fileList) {
+      const results = this._uploadedFiles || {};
+      return fileList.map((file) => results[file.uid] || file);
+    },
+    isUploading(file) {
+      return file.status === "ready" || file.status === "uploading";
+    },
+    emitInput(value) {
+      // 同一时刻多次更新时 this.value 还未同步，需记录最新的值
+      this._latestValue = { value };
+      this.$emit("input", value);
+      this.$nextTick(() => (this._latestValue = null));
+    },
     beforeUpload(file) {
       if (this.limitSize) {
         let kb = file.size / 1024;
@@ -138,7 +165,17 @@ export default {
       return true;
     },
     onRemove(file, fileList) {
-      this.$emit("input", Array.isArray(this.value) ? fileList : "");
+      this.syncUploadingFiles(fileList);
+      // 移除的是未上传完成的文件时，value 中不存在该文件，无需更新
+      if (!this.autoUpload || !this.isUploading(file)) {
+        this.emitInput(
+          Array.isArray(this.value)
+            ? this.autoUpload
+              ? fileList.filter((v) => !this.isUploading(v))
+              : this.getUploadedList(fileList)
+            : ""
+        );
+      }
       let onRemove = getProp(this.$attrs, "onRemove");
       onRemove && onRemove(file, fileList);
     },
@@ -149,25 +186,36 @@ export default {
         let resFile = onSuccess(response, file, fileList);
         if (
           (typeof resFile === "string" && resFile !== "") ||
-          (typeof resFile === "object" && resFile.url)
+          (resFile && typeof resFile === "object" && resFile.url)
         ) {
           if (typeof resFile === "string") {
             resFile = { url: resFile, name: "" };
           }
-          this.$emit(
-            "input",
-            Array.isArray(this.value)
-              ? this.value.concat([resFile])
-              : resFile.url
+          if (!this.autoUpload) {
+            // 随后触发的 onChange 会更新 value
+            this._uploadedFiles = {
+              ...this._uploadedFiles,
+              [file.uid]: resFile,
+            };
+            return;
+          }
+          const value = this._latestValue
+            ? this._latestValue.value
+            : this.value;
+          this.emitInput(
+            Array.isArray(value) ? value.concat([resFile]) : resFile.url
           );
         }
       }
     },
     onChange(file, fileList) {
+      this.syncUploadingFiles(fileList);
       let onChange = getProp(this.$attrs, "onChange");
       if (!this.autoUpload) {
-        let url = fileList[0] ? fileList[0].url : "";
-        this.$emit("input", Array.isArray(this.value) ? fileList : url);
+        const list = this.getUploadedList(fileList);
+        let url = (list[0] && list[0].url) || "";
+        this._selectedFiles = fileList.slice();
+        this.$emit("input", Array.isArray(this.value) ? list : url);
       }
       onChange && onChange(file, fileList);
     },
@@ -195,19 +243,19 @@ export default {
           "xls",
           "xlsx",
           "csv",
-          ".pptx",
-          ".pptm",
-          ".ppt",
+          "pptx",
+          "pptm",
+          "ppt",
         ];
         const video = ["mp4", "ogg", "webm"];
         const audio = ["mp3", "wav", "ogg"];
-        const includesSuffix = (arr) => {
-          const suffix = file.url.split(".").pop().toLowerCase();
-          return (
-            arr.includes(suffix) ||
-            arr.map((v) => v.toUpperCase()).includes(suffix)
-          );
+        // 忽略 url 中的参数，url 没有后缀名时使用文件名判断
+        const getSuffix = (path = "") => {
+          const name = path.split(/[?#]/)[0].split("/").pop();
+          return name.includes(".") ? name.split(".").pop().toLowerCase() : "";
         };
+        const suffix = getSuffix(file.url) || getSuffix(file.name);
+        const includesSuffix = (arr) => arr.includes(suffix);
         let message = null;
 
         if (includesSuffix(image)) {
@@ -250,7 +298,7 @@ export default {
           a.target = "_blank";
           a.click();
           a = null;
-        });
+        }, () => {});
       }
       let onPreview = getProp(this.$attrs, "onPreview");
       onPreview && onPreview(file);
@@ -262,6 +310,9 @@ export default {
       this.$refs.ref.abort(file);
     },
     clearFiles() {
+      this._uploadingFiles = [];
+      this._uploadedFiles = {};
+      this._selectedFiles = [];
       this.$refs.ref.clearFiles();
       this.$emit("input", Array.isArray(this.value) ? [] : "");
     },

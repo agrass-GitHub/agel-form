@@ -80,7 +80,9 @@ export default {
       );
     },
     resize() {
-      let width = this.getRef("elRow").$el.clientWidth;
+      // 动态表单存在多行或者没有数据的情况
+      const row = [].concat(this.$refs.elRow || [])[0];
+      let width = (row || this).$el.clientWidth;
       if (!this.responsive || width == 0) return;
       if (this.responsiveMethod) {
         this.resizeLayoutProps = this.responsiveMethod(width);

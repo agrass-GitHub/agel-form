@@ -1,5 +1,5 @@
 <template>
-  <el-select class="agel-select" v-loading="optionsLoading" ref="ref" v-bind="$attrs" v-on="$listeners" :value="proxyValue" :multiple="multiple" :loading="isLoading" :loading-text="loadingText" :popperClass="popperClass">
+  <el-select class="agel-select" v-loading="optionsLoading" ref="ref" v-bind="$attrs" v-on="proxyListeners" :value="proxyValue" :multiple="multiple" :loading="isLoading" :loading-text="loadingText" :popperClass="popperClass">
     <template v-slot:prefix>
       <slot name="prefix"></slot>
     </template>

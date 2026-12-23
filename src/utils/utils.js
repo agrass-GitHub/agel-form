@@ -1,3 +1,4 @@
+import { getPropByPath } from "element-ui/src/utils/util"
 
 
 
@@ -52,7 +53,7 @@ export function getCustomProps(props, attrs) {
     defaultProps[k] = typeof props[k].default == 'function' ? props[k].default() : props[k].default
   })
   return attrs ? Object.assign(defaultProps, getIncludeAttrs(propsKyes, attrs)) : defaultProps;
-};
+}
 
 
 // 生成一个 id 
@@ -62,7 +63,7 @@ export function guid() {
     let v = c == "x" ? r : (r & 0x3) | 0x8;
     return v.toString(16);
   });
-};
+}
 
 // 继承属性 关联响应式
 export const extend = function (obj, target = {}, vueset, cover = false) {
@@ -98,5 +99,17 @@ export const getArrItems = function (arr) {
       arr[key].prop = arr[key].prop || key;
       return arr[key]
     })
+  }
+}
+
+// 获取依赖字段的快照 key 用于对比是否变化，missing 表示有依赖尚未初始化
+export const getDepsState = function (deps, row) {
+  const values = [].concat(deps || []).map(dep => {
+    return typeof dep == 'function' ? dep(row) : getPropByPath(row, dep).v
+  })
+  const normalize = v => v === undefined || v === null ? '' : v
+  return {
+    key: JSON.stringify(values.map(v => Array.isArray(v) ? v.map(normalize) : normalize(v))),
+    missing: values.some(v => v === undefined),
   }
 }

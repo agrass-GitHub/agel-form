@@ -18,6 +18,8 @@ const formConfig = {
 Vue.use(agelForm, formConfig);
 ```
 
+只需要设置某个字段的初始值时，可使用 `item.defaultValue`，优先级高于全局配置。
+
 #### 局部加载单组件
 
 若不想把一个不常用的组件注册在全局，可以用 `item.component` 支持加载组件实例，或者异步组件。

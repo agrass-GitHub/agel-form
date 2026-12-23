@@ -2,13 +2,13 @@
   <span v-if="optionsLoading">
     <i class="el-icon-loading" style="width:inherit;height:inherit"></i>
   </span>
-  <el-radio-group v-else-if="proxyOptions.length>0" ref="ref" class="agel-radio-group" :value="value" v-bind="getGroupProps($attrs)"
-    v-on="$listeners">
+  <el-radio-group v-else-if="options !== undefined && options !== null" ref="ref" class="agel-radio-group" :value="value" v-bind="getGroupProps($attrs)"
+    v-on="proxyListeners">
     <component :is="is" v-for="(option,index) of proxyOptions" v-bind="getProps(option)" :key="option.value" :label="option.value">
       <slot name="option" :option="option" :index="index">{{option.label}}</slot>
     </component>
   </el-radio-group>
-  <component v-else class="agel-radio" ref="ref" :is="is" :value="value" v-bind="getProps($attrs)" v-on="$listeners">
+  <component v-else class="agel-radio" ref="ref" :is="is" :value="value" v-bind="getProps($attrs)" v-on="proxyListeners">
     <template v-slot:default>
       <slot name="default" />
     </template>

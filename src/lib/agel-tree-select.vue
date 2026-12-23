@@ -141,16 +141,19 @@ export default {
       }
     },
     handleClear() {
+      this.clearSelected();
+      this.input(this.multiple ? [] : "");
+    },
+    // 仅清空树的选中状态，不触发 input change 事件
+    clearSelected() {
       let tree = this.$refs.ref;
       if (this.multiple) {
         let nodes = this.getValueOption();
         nodes.forEach((node) => tree.setChecked(node, false));
         this.checkedNodes = [];
-        this.input([]);
       } else {
         tree.setCurrentKey(null);
         this.currentNode = null;
-        this.input("");
       }
     },
     loadNode(node, resolve) {
@@ -185,8 +188,8 @@ export default {
     input(value) {
       if (value === this.value) return;
       this.proxyInputing = true;
-      this.$listeners.input && this.$listeners.input(value);
-      this.$listeners.change && this.$listeners.change(value);
+      this.emitValue("input", value);
+      this.emitValue("change", value);
       this.$nextTick(() => (this.proxyInputing = false));
     },
     initScroll() {
@@ -210,13 +213,16 @@ export default {
       let tree = this.$refs.ref;
       if (!tree || this.proxyInputing) return;
       if (isEmpty(this.proxyValue)) {
-        this.handleClear();
+        this.clearSelected();
       } else if (this.multiple) {
         tree.setCheckedKeys(this.proxyValue);
         this.checkedNodes = this.getValueOption();
-      } else {
+      } else if (tree.getNode(this.proxyValue)) {
         tree.setCurrentKey(this.proxyValue);
         this.currentNode = this.getValueOption();
+      } else {
+        // 值不在树中时，避免仍显示上一个节点的名称
+        this.clearSelected();
       }
     },
     getValueOption() {

@@ -1,6 +1,6 @@
 <template>
   <el-form :model="data" :class="['agel-search-panel',{'position-right':panelPosition=='right' }]" v-bind="formProps" ref="elForm">
-    <agel-form-inline :value="data" :items="items" :item-extend-keys="['collapseAlive']" ref="agLayout">
+    <agel-form-inline :value="data" :items="panelItems" :item-extend-keys="['collapseAlive']" ref="agLayout">
 
       <slot name="prepend" slot="prepend"></slot>
 
@@ -115,16 +115,28 @@ export default {
     };
   },
   created() {
-    if (this.collapseButton) {
-      this.isCollapse = this.collapse;
-      getArrItems(this.items).forEach((item) => {
-        this.$set(item, "show", () => this.itemCollapseShow(item));
-      });
-    }
+    if (this.collapseButton) this.isCollapse = this.collapse;
+  },
+  watch: {
+    collapse(value) {
+      this.isCollapse = value;
+    },
   },
   computed: {
     formProps() {
       return getIncludeAttrs(formPropKeys, this.$attrs);
+    },
+    // 折叠状态与 item.show 同时满足才显示，不修改传入的 items
+    panelItems() {
+      if (!this.collapseButton) return this.items;
+      return getArrItems(this.items).map((item) => ({
+        ...item,
+        show: (row) => {
+          if (!this.itemCollapseShow(item)) return false;
+          if (typeof item.show == "function") return item.show(row);
+          return item.show === undefined || item.show;
+        },
+      }));
     },
     collapseAliveKeys() {
       if (this.collapseButton === false) return [];

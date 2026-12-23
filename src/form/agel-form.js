@@ -32,6 +32,12 @@ export default {
       default: () => new Array(),
     },
   },
+  data() {
+    return {
+      // 动态表单的 model，保持引用稳定，避免重新渲染时误清空校验结果
+      dynamicModel: null,
+    }
+  },
   watch: {
     value: {
       immediate: true,
@@ -47,6 +53,13 @@ export default {
           resetFields: this.resetFields,
           clearValidate: this.clearValidate,
         }, this.$set)
+      },
+    },
+    "value.data": {
+      immediate: true,
+      handler(newv, oldv) {
+        if (newv === oldv) return
+        this.dynamicModel = Array.isArray(newv) ? { dynamicData: newv } : null
       },
     },
     attach: {
@@ -65,13 +78,18 @@ export default {
       return this.$refs.agLayout.getItem(prop, deep)
     },
     validate(callback, erroCallback) {
+      let resolve = null
+      const promise = new Promise((r) => (resolve = r))
       this.$refs.elForm.validate((is, errInfo) => {
+        resolve(is ? this.value.data : false)
         if (is) {
           callback && callback(this.value.data)
         } else {
           erroCallback && erroCallback(errInfo)
         }
       })
+      // 验证通过返回 form.data，不通过返回 false，不会 reject
+      return promise
     },
     resetFields() {
       this.$refs.elForm.resetFields()
@@ -102,7 +120,7 @@ export default {
     formProps["label-width"] = formProps["label-width"] || "auto"
 
     if (Array.isArray(option.data)) {
-      formProps.model = { dynamicData: option.data }
+      formProps.model = this.dynamicModel
       layoutProps.modelProp = "dynamicData"
     }
 

@@ -60,7 +60,7 @@ Vue.use(agelSearchPanel);
 | searchButton  | Boolean      | true        | 是否显示搜索按钮          |
 | resetButton   | Boolean      | true        | 是否显示初始化按钮    | 
 | collapseButton| Boolean      | false       | 是否显示折叠按钮    | 
-| collapse      | Boolean      | true        | 默认折叠状态    | 
+| collapse      | Boolean      | true        | 折叠状态，支持 .sync    | 
 | collapseAlive | Array[prop]  | -           | 折叠情况下保留的搜索条件 prop    | 
 | ......        | ......       | ......      | [elForm 属性](https://element.eleme.cn/#/zh-CN/component/form#form-attributes)      |   
 

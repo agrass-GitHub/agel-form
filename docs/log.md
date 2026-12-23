@@ -7,6 +7,73 @@ sidebar: auto
 [#v.0.3.30](/log.html#v-0-3-30-2022-01-04) 版本重构了部分代码，有破坏性更新，请按照升级提示操作。
 :::
 
+## v.0.3.45 （ #2026-12-23 ）
+
+#### agel-form
+
+- `new` item 新增 `deps` 属性，声明所依赖的字段或函数，依赖变化时自动清空自身的值并刷新 options，[查看示例](/example/agel-form.html#字段依赖-deps)
+- `new` item 新增 `defaultValue` 属性，设置字段默认值，日期时间选择器除外
+- `new` item `required` 属性支持函数
+- `new` `form.validate()` 返回 Promise，验证通过为 `form.data`，不通过为 `false`
+- `bug` 修复 item `show` 为布尔值时无效的问题
+- `bug` 修复动态表单增删行时，已有的验证结果被清空的问题
+- `bug` 修复 `vmodel` 为 `.number` 时无法输入小数点的问题，未输入完整的数字在失焦时转换
+- `bug` 修复动态表单有多行时，`responsive` 报错的问题
+
+#### agel-select agel-tree-select agel-radio agel-checkbox
+
+- `new` `options` 为 Function 时，在表单中可接收当前行数据 `row` 参数
+- `bug` 修复连续刷新 options 时，先发后至的旧数据覆盖新数据的问题
+- `bug` 修复 options 请求失败后一直处于加载中的问题
+- `bug` 修复单个 checkbox 设置 `active-value` `inactive-value` `true-label` `false-label` 无效的问题
+- `bug` 修复 `item.on` 中的 `change` 函数更新后，仍执行旧函数的问题
+- `bug` 修复 select 只有一个分组时，`getValueOption` 报错的问题
+- `bug` 修复 `props` 只配置 `label` 时，value 丢失的问题
+- `bug` 修复 radio `options` 为空数组时，渲染出多余单选框的问题
+- `bug` 修复 tree-select 值不在树中时，仍显示上一个节点名称的问题
+- `bug` 修复 tree-select 初始化或外部清空值时，误触发 `change` 的问题
+- `options` 为同步函数时立即生效，不再出现短暂的加载状态
+
+#### agel-upload
+
+- `bug` 修复同时上传多个文件时，部分文件丢失的问题
+- `bug` 修复 `autoUpload` 为 false 时，普通文件列表渲染报错的问题
+- `bug` 修复 value 为字符串时，选择超出大小的文件会清空已有值的问题
+- `bug` 修复手动上传时，`onSuccess` 的返回值没有回填到 value 的问题
+- `bug` 修复手动上传且 value 为字符串时，无法上传的问题
+- `bug` 修复 ppt 文件、url 带有参数的文件无法预览的问题
+
+#### agel-form-dialog
+
+- `bug` 修复存在异步验证时，始终触发 `validatedErr` 的问题
+- `bug` 修复 `before-close` 短横线写法无效的问题
+- 异步验证未完成时，重复点击确定按钮不再重复触发
+
+#### agel-search-panel
+
+- `bug` 修复 `collapse` 属性变化后不生效的问题，支持 `.sync`
+- `bug` 修复开启折叠后，`item.show` 被覆盖的问题
+
+#### agel-dynamic-tags
+
+- `bug` 修复在表单中 `disabled` 无效的问题
+- `closable` `hit` 支持布尔值
+
+#### agel-map-input
+
+- 地图实例不再被 Vue 深度监听，提升性能
+- `bug` 修复地图未加载完成时关闭弹窗报错的问题
+
+#### tableditor-menu-column
+
+- `bug` 修复 `delConfirm` 自定义文案无效的问题
+
+#### 其他
+
+- 移除 `dependencies` 中多余的 `vue-loader`，新增 `peerDependencies` 声明 `vue` `element-ui`
+- 新增单元测试，执行 `npm run test`
+- 升级构建工具，修复 `npm run build` `npm run lint` 无法执行的问题
+
 ## v.0.3.44 （ #2025-04-14 ）
 
 #### agel-upload

@@ -2,12 +2,12 @@
   <span v-if="optionsLoading">
     <i class="el-icon-loading" style="width:inherit;height:inherit"></i>
   </span>
-  <el-checkbox-group v-else-if="multiple" ref="ref" class="agel-checkbox-group" :value="proxyValue" v-bind="getGroupProps($attrs)" v-on="$listeners">
+  <el-checkbox-group v-else-if="multiple" ref="ref" class="agel-checkbox-group" :value="proxyValue" v-bind="getGroupProps($attrs)" v-on="proxyListeners">
     <component :is="is" v-for="(option,index) of proxyOptions" v-bind="getProps(option)" :key="option.value" :label="option.value">
       <slot name="option" :option="option" :index="index">{{option.label}}</slot>
     </component>
   </el-checkbox-group>
-  <component v-else class="agel-checkbox" :is="is" :value="proxyValue" ref="ref" v-bind="getProps($attrs)" v-on="$listeners">
+  <component v-else class="agel-checkbox" :is="is" :value="proxyValue" ref="ref" v-bind="getSingleProps($attrs)" v-on="proxyListeners">
     <template v-slot:default>
       <slot name="default" />
     </template>
@@ -16,7 +16,7 @@
 
 <script>
 import optionsMinxin from "../utils/optionsMinxin";
-import { getIncludeAttrs } from "../utils/utils";
+import { getIncludeAttrs, getExcludeAttrs, getProp } from "../utils/utils";
 
 const propsKeys = [
   "label",
@@ -72,30 +72,51 @@ export default {
         }
         return this.value;
       } else {
-        return this.value === this.activeValue;
+        return this.value === this.checkedValue;
       }
+    },
+    // 兼容 el-checkbox 的 true-label / false-label
+    checkedValue() {
+      const label = getProp(this.$attrs, "trueLabel");
+      return label === undefined ? this.activeValue : label;
+    },
+    uncheckedValue() {
+      const label = getProp(this.$attrs, "falseLabel");
+      return label === undefined ? this.inactiveValue : label;
+    },
+    proxyListeners() {
+      return {
+        ...this.$listeners,
+        input: (v) => this.$emit("input", this.formatValue(v)),
+        change: (v) => this.$emit("change", this.formatValue(v)),
+      };
     },
   },
   created() {
     if (
       !this.multiple &&
-      this.value !== this.activeValue &&
-      this.value !== this.inactiveValue
+      this.value !== this.checkedValue &&
+      this.value !== this.uncheckedValue
     ) {
-      this.$emit("input", this.inactiveValue);
+      this.$emit("input", this.uncheckedValue);
     }
   },
   methods: {
-    proxyInput(value) {
-      if (value === this.value) return;
-      if (this.multiple) {
-        if (this.isProxyStrValue) {
-          value = Array.isArray(value) ? value.join() : "";
-        }
-      } else {
-        value = value ? this.activeValue : this.inactiveValue;
+    formatValue(value) {
+      if (!this.multiple) {
+        return value ? this.checkedValue : this.uncheckedValue;
       }
-      this.$emit("input", value);
+      if (this.isProxyStrValue) {
+        return Array.isArray(value) ? value.join() : "";
+      }
+      return value;
+    },
+    // 单个勾选框的值由 formatValue 转换，不再传入 true-label / false-label
+    getSingleProps(traget) {
+      return getExcludeAttrs(
+        ["true-label", "false-label"],
+        this.getProps(traget)
+      );
     },
     getProps(traget) {
       return getIncludeAttrs(propsKeys, traget);

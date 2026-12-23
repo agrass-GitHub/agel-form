@@ -112,6 +112,9 @@ export const componentDefaultValue = [
   { value: () => [], keys: ["el-cascader", "el-transfer", "agel-upload", "agel-dynamic-tags", "agel-map-input"] },
 ]
 
+// 组件自身已有 default-value 属性（面板默认日期），item.defaultValue 仍透传给组件，不作为字段默认值
+export const ownDefaultValueNames = ["el-date-picker", "el-time-picker", "el-time-select"]
+
 // 内置的核心单组件 可省略 ag 前缀的组件
 export const agComponentNames = [
   "agel-radio",
@@ -157,7 +160,7 @@ export const agItemProps = {
   },
   // 是否生成必填验证
   required: {
-    type: Boolean,
+    type: [Boolean, Function],
     default: false,
   },
   // 是否开启 vmoedl，可选 .number .trim 修饰符
@@ -184,6 +187,15 @@ export const agItemProps = {
   disabled: {
     type: [Boolean, Function],
     default: false,
+  },
+  // 依赖的字段名，或返回依赖值的函数，依赖变化时清空自身的值并刷新 options
+  deps: {
+    type: [String, Array, Function],
+    default: undefined,
+  },
+  // 字段默认值，data 中不存在该字段时生效，可为函数
+  defaultValue: {
+    default: undefined,
   },
   // 组件的子插槽
   slots: {

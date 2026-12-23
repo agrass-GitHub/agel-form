@@ -48,8 +48,14 @@ export default {
     },
     disabled: Boolean,
     type: String,
-    closable: String,
-    hit: String,
+    closable: {
+      type: [Boolean, String],
+      default: undefined,
+    },
+    hit: {
+      type: [Boolean, String],
+      default: undefined,
+    },
     color: String,
     effect: String,
     tagPropHandle: Function,
@@ -62,7 +68,7 @@ export default {
   },
   computed: {
     isDisabled() {
-      return this.elForm ? this.elForm.disabled : this.disabled;
+      return this.disabled || (this.elForm || {}).disabled;
     },
   },
   watch: {
