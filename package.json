@@ -1,6 +1,6 @@
 {
   "name": "agel-form",
-  "version": "0.3.44",
+  "version": "0.3.45",
   "main": "src/index.js",
   "description": "a easy form of element-ui form",
   "homepage": "https://github.com/agrass-GitHub/agel-form",
@@ -14,28 +14,39 @@
   ],
   "scripts": {
     "lint": "vue-cli-service lint",
+    "test": "vitest run",
     "serve": "vuepress dev docs",
     "build": "vue-cli-service build --target lib --name agelForm --dest dist ./src/index.js",
     "builddocs": "vuepress build docs",
     "publishdocs": "gh-pages -d distdocs",
     "setnpm": "npm config set registry https://registry.npmjs.org/",
-    "publish": "npm publish",
+    "release": "npm publish",
     "setnpmtb": "npm config set registry https://registry.npmmirror.com"
+  },
+  "peerDependencies": {
+    "element-ui": "^2.15.6",
+    "vue": "^2.6.0"
   },
   "devDependencies": {
     "@amap/amap-jsapi-loader": "^1.0.1",
-    "@vue/cli-plugin-babel": "^3.11.0",
-    "@vue/cli-plugin-eslint": "^3.11.0",
+    "@vitejs/plugin-vue2": "^2.3.0",
+    "@vitejs/plugin-vue2-jsx": "^1.1.0",
+    "@vue/cli-plugin-babel": "^5.0.8",
+    "@vue/cli-plugin-eslint": "^5.0.8",
     "@vue/cli-service": "^5.0.8",
     "babel-eslint": "^10.0.1",
     "element-ui": "^2.15.7",
-    "eslint": "^5.16.0",
-    "eslint-plugin-vue": "^5.0.0",
+    "eslint": "^7.32.0",
+    "eslint-plugin-vue": "^7.20.0",
     "gh-pages": "^2.1.1",
+    "html-entities": "~1.4.0",
+    "jsdom": "^24.1.0",
+    "vite": "^5.4.0",
+    "vitest": "^1.6.1",
     "vue": "^2.6.14",
     "vue-template-compiler": "^2.6.10",
     "vuepress": "^1.9.7",
-    "html-entities": "~1.4.0"
+    "webpack": "^4.47.0"
   },
   "postcss": {
     "plugins": {
@@ -45,11 +56,5 @@
   "browserslist": [
     "> 1%",
     "last 2 versions"
-  ],
-  "__npminstall_done": true,
-  "_from": "agel-form@0.2.9",
-  "_resolved": "https://registry.nlark.com/agel-form/download/agel-form-0.2.9.tgz",
-  "dependencies": {
-    "vue-loader": "^17.4.2"
-  }
+  ]
 }

@@ -1,8 +1,11 @@
 .DS_Store
 node_modules/
 distdocs/
+dist/
 docs/
 public/
+tests/
+vitest.config.mjs
 todo/
 
 # local env files
